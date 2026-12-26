@@ -238,7 +238,7 @@ def build():
         if ex_id not in gens["cpt_sft"]:
             continue
         g0 = gens["cpt_sft"][ex_id]
-        cells = [f'<div class="exprompt"><b>{ex_id}</b> — <bdi>{esc(g0["prompt"], 300)}</bdi></div>']
+        cells = [f'<div class="exprompt"><b>{ex_id}</b>: <bdi>{esc(g0["prompt"], 300)}</bdi></div>']
         for m in T.EXAMPLE_MODELS:
             cells.append(f'<div class="exans"><b>{NAMES[m]}:</b> <bdi>{esc(gens[m][ex_id]["response"], 260)}</bdi></div>')
         cells.append(f'<div class="exnote">{note}</div>')

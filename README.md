@@ -1,6 +1,6 @@
 # Bilingual Urdu–English Compact LM: CPT + SFT of Qwen2.5-0.5B
 
-Semester project (CS417). We adapt **Qwen/Qwen2.5-0.5B** into a bilingual Urdu–English chat assistant in
+Semester project (CS417, NUST SEECS) by **Muhammad Ali Usman (454389)** and **Muhammad Saad Hussain (464142)**. We adapt **Qwen/Qwen2.5-0.5B** into a bilingual Urdu–English chat assistant in
 two stages, **continual pre-training (CPT)** on the Assignment-1 Urdu corpus with an English replay buffer,
 then **supervised fine-tuning (SFT)** with the ChatML template. Then we answer two research questions with
 controlled experiments:
@@ -9,6 +9,12 @@ controlled experiments:
   Four CPT runs with the same 10M-token budget and nested data: 50 / 75 / 90 / 100 % Urdu.
 * **RQ2:** Does CPT → SFT beat direct SFT of the base model?
   Two SFT runs with identical data and hyper-parameters, differing only in the starting checkpoint.
+
+**Links:**
+[main model (CPT→SFT)](https://huggingface.co/Saadktk/qwen2.5-0.5b-urdu-cpt-sft) ·
+[direct-SFT model](https://huggingface.co/Saadktk/qwen2.5-0.5b-urdu-sft-direct) ·
+[CPT 75% LoRA adapter](https://huggingface.co/Saadktk/qwen2.5-0.5b-urdu-cpt75-lora) ·
+[report (PDF)](report/report.pdf)
 
 ## Pipeline
 
@@ -51,10 +57,10 @@ kaggle kernels output <user>/urdullm-eval -p kaggle/out/eval                    
 (Edit the user name in `kaggle/dataset/dataset-metadata.json` and `kaggle/build_kernels.py`.)
 Alternatively, upload the zip to Google Drive and run `notebooks/01 … 05` in order on Colab.
 
-**Demo:** `MODEL_ID=<hub id or local merged folder> python app/app.py`.
+**Demo:** `python app/app.py` (downloads `Saadktk/qwen2.5-0.5b-urdu-cpt-sft` from the Hub; set `MODEL_ID` to use another model or a local folder).
 
 **Publish to the Hub:** `export HF_TOKEN=hf_...; bash publish_hf.sh <hf-username>` uploads the two merged chat
-models, the CPT LoRA adapter and a Gradio Space.
+models and the CPT LoRA adapter (`MAKE_SPACE=1` also creates a Gradio Space, which needs a Hugging Face PRO plan).
 
 **Report:** `python report/build_report.py` regenerates `report/report.html` and `report/report.pdf` from `results/`.
 

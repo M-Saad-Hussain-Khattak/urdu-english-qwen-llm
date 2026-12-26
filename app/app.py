@@ -13,7 +13,7 @@ import gradio as gr
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer, TextIteratorStreamer
 
-MODEL_ID = os.environ.get("MODEL_ID", "Qwen/Qwen2.5-0.5B-Instruct")
+MODEL_ID = os.environ.get("MODEL_ID", "Saadktk/qwen2.5-0.5b-urdu-cpt-sft")
 SYSTEM_PROMPT = ("You are a helpful bilingual assistant. "
                  "Reply in the same language as the user: Urdu for Urdu messages, English for English messages.")
 

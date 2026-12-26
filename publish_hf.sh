@@ -15,7 +15,8 @@ python -m src.push_to_hub --folder kaggle/out/models/runs/sft_cpt/merged    --re
 python -m src.push_to_hub --folder kaggle/out/models/runs/sft_direct/merged --repo $U/qwen2.5-0.5b-urdu-sft-direct --card sft_direct
 # CPT LoRA adapter (75% Urdu) from the CPT kernel output
 python -m src.push_to_hub --folder kaggle/out/cpt/runs/cpt_ur75/final       --repo $U/qwen2.5-0.5b-urdu-cpt75-lora --card adapter
-# Gradio demo as a Space (CPU basic is enough for a 0.5B model)
+# Gradio demo as a Space (optional: Hugging Face now requires a PRO plan for Gradio Spaces)
+[ "${MAKE_SPACE:-0}" = 1 ] || { echo 'Skipping Space (set MAKE_SPACE=1 to create it)'; exit 0; }
 python - "$U" <<'PY'
 import sys
 from huggingface_hub import HfApi
