@@ -1,0 +1,9 @@
+[urdu] cleaning train.txt ...
+  Counter({'bytes_in': 898870967, 'docs_in': 361731, 'kept_after_filters': 285334, 'drop_too_short': 74445, 'drop_repeated_ngrams': 1473, 'drop_low_letter_fraction': 267, 'drop_repeated_lines': 212})  130s
+  after dedup: 283,693 docs  151s
+[urdu] val: {'docs_in': 3634, 'bytes_in': 9179378, 'kept_after_filters': 2833, 'drop_too_short': 777, 'drop_low_letter_fraction': 5, 'drop_repeated_ngrams': 11, 'drop_repeated_lines': 8, 'drop_near_duplicate_of_train': 68} kept=2765
+[urdu] test: {'docs_in': 3580, 'bytes_in': 8480018, 'kept_after_filters': 2823, 'drop_too_short': 739, 'drop_repeated_ngrams': 14, 'drop_low_letter_fraction': 3, 'drop_repeated_lines': 1, 'drop_near_duplicate_of_train': 70} kept=2753
+[urdu] tokenizing 30,000,000 tokens ...
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (134191 > 131072). Running this sequence through the model will result in indexing errors
+[urdu] done in 176s
+wrote D:\LLM Labs\Project\data\cpt\stats.json

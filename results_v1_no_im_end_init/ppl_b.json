@@ -1,0 +1,53 @@
+{
+  "instruct": {
+    "spec": "Qwen/Qwen2.5-0.5B-Instruct",
+    "ur": {
+      "ppl": 13.346058224831712,
+      "nll_per_token": 2.5912210771896946,
+      "bits_per_byte": 1.3874523450439193,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.88814764631915,
+      "nll_per_token": 2.7005654364266665,
+      "bits_per_byte": 0.8228302958060109,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "sft_direct": {
+    "spec": "runs/sft_direct/merged",
+    "ur": {
+      "ppl": 8.557513563817647,
+      "nll_per_token": 2.1468096764419986,
+      "bits_per_byte": 1.1494951728213256,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 15.4178001241081,
+      "nll_per_token": 2.7355226941515154,
+      "bits_per_byte": 0.8334813581081206,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_sft": {
+    "spec": "runs/sft_cpt/merged",
+    "ur": {
+      "ppl": 6.432512768935621,
+      "nll_per_token": 1.8613652502375706,
+      "bits_per_byte": 0.9966558253787774,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 15.6703899202622,
+      "nll_per_token": 2.7517729392914165,
+      "bits_per_byte": 0.8384326152911635,
+      "tokens": 307840,
+      "docs": 500
+    }
+  }
+}

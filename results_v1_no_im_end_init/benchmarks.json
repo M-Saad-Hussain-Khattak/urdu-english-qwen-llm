@@ -1,0 +1,92 @@
+{
+  "base": {
+    "spec": "Qwen/Qwen2.5-0.5B",
+    "arc_easy": {
+      "acc": 0.643,
+      "acc_norm": 0.593,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.405,
+      "acc_norm": 0.522,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.266,
+      "acc_norm": 0.266,
+      "n": 1000
+    }
+  },
+  "cpt_ur50": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur50/final",
+    "arc_easy": {
+      "acc": 0.668,
+      "acc_norm": 0.64,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.392,
+      "acc_norm": 0.514,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.258,
+      "acc_norm": 0.258,
+      "n": 1000
+    }
+  },
+  "cpt_ur75": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur75/final",
+    "arc_easy": {
+      "acc": 0.663,
+      "acc_norm": 0.649,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.395,
+      "acc_norm": 0.508,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.253,
+      "acc_norm": 0.253,
+      "n": 1000
+    }
+  },
+  "cpt_ur90": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur90/final",
+    "arc_easy": {
+      "acc": 0.653,
+      "acc_norm": 0.629,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.392,
+      "acc_norm": 0.513,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.253,
+      "acc_norm": 0.253,
+      "n": 1000
+    }
+  },
+  "cpt_ur100": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur100/final",
+    "arc_easy": {
+      "acc": 0.643,
+      "acc_norm": 0.607,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.375,
+      "acc_norm": 0.487,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.252,
+      "acc_norm": 0.252,
+      "n": 1000
+    }
+  }
+}

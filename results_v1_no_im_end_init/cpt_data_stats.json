@@ -1,0 +1,55 @@
+{
+  "urdu_val_cleaning": {
+    "docs_in": 3634,
+    "bytes_in": 9179378,
+    "kept_after_filters": 2833,
+    "drop_too_short": 777,
+    "drop_low_letter_fraction": 5,
+    "drop_repeated_ngrams": 11,
+    "drop_repeated_lines": 8,
+    "drop_near_duplicate_of_train": 68,
+    "kept": 2765
+  },
+  "urdu_test_cleaning": {
+    "docs_in": 3580,
+    "bytes_in": 8480018,
+    "kept_after_filters": 2823,
+    "drop_too_short": 739,
+    "drop_repeated_ngrams": 14,
+    "drop_low_letter_fraction": 3,
+    "drop_repeated_lines": 1,
+    "drop_near_duplicate_of_train": 70,
+    "kept": 2753
+  },
+  "urdu_train_cleaning": {
+    "docs_in": 361731,
+    "bytes_in": 898870967,
+    "kept_after_filters": 285334,
+    "drop_too_short": 74445,
+    "drop_repeated_ngrams": 1473,
+    "drop_repeated_lines": 212,
+    "drop_low_letter_fraction": 267,
+    "drop_near_duplicate": 1189,
+    "drop_exact_duplicate": 452,
+    "kept": 283693,
+    "kept_chars": 487424391
+  },
+  "urdu_train_sample": {
+    "tokens": 30000000,
+    "docs": 26959,
+    "words": 9623675,
+    "tokens_per_word": 3.11731225337514,
+    "fraction_of_clean_corpus_docs": 0.09502878111197668
+  },
+  "tokenizer": "Qwen/Qwen2.5-0.5B",
+  "english_replay": {
+    "docs_in": 12695,
+    "drop_low_letter_fraction": 3,
+    "drop_exact_duplicate": 1,
+    "train_docs": 11891,
+    "tokens": 12000000,
+    "words": 9107608,
+    "tokens_per_word": 1.3175797640829514,
+    "source": "HuggingFaceFW/fineweb-edu sample-10BT (ODC-By)"
+  }
+}

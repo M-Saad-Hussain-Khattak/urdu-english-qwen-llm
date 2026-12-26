@@ -1,0 +1,87 @@
+{
+  "base": {
+    "spec": "Qwen/Qwen2.5-0.5B",
+    "ur": {
+      "ppl": 12.42932450278708,
+      "nll_per_token": 2.5200585599419094,
+      "bits_per_byte": 1.3493488415243549,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.144648113315714,
+      "nll_per_token": 2.649336327336682,
+      "bits_per_byte": 0.807221393159991,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_ur50": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur50/final",
+    "ur": {
+      "ppl": 6.172599290173535,
+      "nll_per_token": 1.8201200280006578,
+      "bits_per_byte": 0.9745713414193746,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.209902396656947,
+      "nll_per_token": 2.653939073447626,
+      "bits_per_byte": 0.8086237953728398,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_ur75": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur75/final",
+    "ur": {
+      "ppl": 5.765393548864443,
+      "nll_per_token": 1.7518734165887082,
+      "bits_per_byte": 0.938029140571153,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.343298713548156,
+      "nll_per_token": 2.663282844529578,
+      "bits_per_byte": 0.8114707317290569,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_ur90": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur90/final",
+    "ur": {
+      "ppl": 5.573525606153596,
+      "nll_per_token": 1.7180278171051486,
+      "bits_per_byte": 0.9199067361239758,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.538109167430616,
+      "nll_per_token": 2.676773420143524,
+      "bits_per_byte": 0.8155811503004003,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_ur100": {
+    "spec": "Qwen/Qwen2.5-0.5B::runs/cpt_ur100/final",
+    "ur": {
+      "ppl": 5.453701322328051,
+      "nll_per_token": 1.6962945198743506,
+      "bits_per_byte": 0.9082697845439468,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 15.724225574460798,
+      "nll_per_token": 2.755202553326771,
+      "bits_per_byte": 0.839477578058274,
+      "tokens": 307840,
+      "docs": 500
+    }
+  }
+}

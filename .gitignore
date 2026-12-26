@@ -1,0 +1,15 @@
+data/a1_corpus/
+data/sources/
+data/cpt/*.bin
+runs/
+__pycache__/
+*.pyc
+upload/
+kaggle/out/models/
+kaggle/dataset/*.zip
+kaggle/out/*/runs/*/merged/
+kaggle/out/
+data/cpt/*.bin
+data/sft/train.jsonl
+*.zip
+.ipynb_checkpoints/
