@@ -115,6 +115,51 @@ sh("tail -3 logs/judge_pair.log logs/judge_calib.log", check=False)
 sh("python -m src.analyze --runs_dir runs --results_dir results", check=False)
 ''')
 
+BODIES["urdullm-cpt2"] = (["urdullm-cpt"], r"""
+# Final model, part 1. GPU0: continue the 75% CPT run on 30M *unseen* tokens (10M -> 40M in total).
+# GPU1: direct SFT of the base model on the revised SFT data (so CPT->SFT vs direct SFT stays a fair RQ2 comparison).
+assert os.path.exists("runs/cpt_ur75/merged/model.safetensors"), "CPT kernel output missing"
+p0 = bg("python -m src.train_cpt --base_model runs/cpt_ur75/merged --urdu_frac 0.75 --total_tokens 30000000 "
+        "--offset_tokens 10000000 --out_dir runs/cpt_main_cont", 0, "logs/cpt_main_cont.log")
+p1 = bg("python -m src.train_sft --model_path Qwen/Qwen2.5-0.5B --out_dir runs/sft_direct", 1, "logs/sft_direct.log")
+wait_all([p0, p1])
+sh("tail -5 logs/cpt_main_cont.log logs/sft_direct.log", check=False)
+sh("rm -rf runs/cpt_main_cont/checkpoint-* runs/sft_direct/checkpoint-*", check=False)
+sh("python -m src.merge_lora --base runs/cpt_ur75/merged --adapter runs/cpt_main_cont/final --out runs/cpt_main/merged")
+sh("python -m src.merge_lora --base Qwen/Qwen2.5-0.5B --adapter runs/sft_direct/final --out runs/sft_direct/merged")
+sh("rm -rf runs/cpt_ur50 runs/cpt_ur75 runs/cpt_ur90 runs/cpt_ur100 runs/sft_cpt results/*", check=False)
+sh("du -sh runs/*", check=False)
+print(f"total {(time.time()-T0)/60:.1f} min")
+""")
+
+BODIES["urdullm-sft2"] = (["urdullm-cpt2"], r"""
+# Final model, part 2. GPU0: SFT from the 40M-token CPT model. GPU1 meanwhile: evaluations that do not need it.
+# Then generation + judging of the two SFT models (base / Instruct results are unchanged and reused).
+assert os.path.exists("runs/cpt_main/merged/model.safetensors") and os.path.exists("runs/sft_direct/merged/model.safetensors")
+sh("rm -rf results/*", check=False)
+os.makedirs("results/generations", exist_ok=True)
+p0 = bg("python -m src.train_sft --model_path runs/cpt_main/merged --out_dir runs/sft_cpt", 0, "logs/sft_cpt.log")
+p1 = bg("python -m src.generate --models sft_direct=runs/sft_direct/merged --out_dir results/generations && "
+        "python -m src.eval_ppl --models cpt_main=runs/cpt_main/merged sft_direct=runs/sft_direct/merged --out results/ppl_c.json && "
+        "python -m src.eval_benchmarks --models cpt_main=runs/cpt_main/merged sft_direct=runs/sft_direct/merged --n 1000 --out results/benchmarks_c.json && "
+        "python -c \"from huggingface_hub import snapshot_download as s; s('Qwen/Qwen2.5-7B-Instruct')\"", 1, "logs/eval_gpu1.log")
+wait_all([p0, p1])
+sh("tail -6 logs/sft_cpt.log logs/eval_gpu1.log", check=False)
+sh("rm -rf runs/sft_cpt/checkpoint-*", check=False)
+sh("python -m src.merge_lora --base runs/cpt_main/merged --adapter runs/sft_cpt/final --out runs/sft_cpt/merged")
+wait_all([bg("python -m src.generate --models cpt_sft=runs/sft_cpt/merged --out_dir results/generations", 0, "logs/gen.log"),
+          bg("python -m src.eval_ppl --models cpt_sft=runs/sft_cpt/merged --out results/ppl_d.json", 1, "logs/ppl_d.log")])
+sh("python -c \"from huggingface_hub import snapshot_download as s; s('Qwen/Qwen2.5-7B-Instruct')\"")  # once, avoids a download race
+wait_all([bg("python -m src.judge absolute --gen_dir results/generations --models sft_direct cpt_sft "
+             "--out results/judge_absolute_new.jsonl", 0, "logs/judge_abs.log"),
+          bg("python -m src.judge pairwise --gen_dir results/generations --pair cpt_sft sft_direct "
+             "--out results/judge_pairwise.jsonl", 1, "logs/judge_pair.log")])
+sh("tail -3 logs/gen.log logs/ppl_d.log logs/judge_abs.log logs/judge_pair.log", check=False)
+sh("rm -rf runs/cpt_main runs/sft_direct runs/cpt_main_cont", check=False)  # live in the urdullm-cpt2 output
+print(f"total {(time.time()-T0)/60:.1f} min")
+""")
+
+
 def main():
     setup = open(os.path.join(HERE, "kernels", "common", "setup_snippet.py"), encoding="utf-8").read()
     for name, (deps, body) in BODIES.items():

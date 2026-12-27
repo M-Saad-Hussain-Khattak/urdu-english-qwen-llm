@@ -88,5 +88,23 @@
       "acc_norm": 0.252,
       "n": 1000
     }
+  },
+  "cpt_main": {
+    "spec": "runs/cpt_main/merged",
+    "arc_easy": {
+      "acc": 0.66,
+      "acc_norm": 0.632,
+      "n": 1000
+    },
+    "hellaswag": {
+      "acc": 0.391,
+      "acc_norm": 0.511,
+      "n": 1000
+    },
+    "urdummlu": {
+      "acc": 0.255,
+      "acc_norm": 0.255,
+      "n": 1000
+    }
   }
 }

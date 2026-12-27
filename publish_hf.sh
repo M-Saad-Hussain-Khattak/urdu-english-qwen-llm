@@ -7,10 +7,11 @@ U=${1:?usage: bash publish_hf.sh <hf-username>}
 K=saadhussainktk
 mkdir -p kaggle/out/models
 # merged chat models from the SFT kernel output (≈1 GB each)
-for n in sft_cpt sft_direct; do
-  [ -f kaggle/out/models/runs/$n/merged/model.safetensors ] || \
-    kaggle kernels output $K/urdullm-sft -p kaggle/out/models --file-pattern "runs/$n/merged/"
-done
+# sft_cpt comes from the urdullm-sft2 kernel, sft_direct from urdullm-cpt2
+[ -f kaggle/out/models/runs/sft_cpt/merged/model.safetensors ] || \
+  kaggle kernels output $K/urdullm-sft2 -p kaggle/out/models --file-pattern "runs/sft_cpt/merged/"
+[ -f kaggle/out/models/runs/sft_direct/merged/model.safetensors ] || \
+  kaggle kernels output $K/urdullm-cpt2 -p kaggle/out/models --file-pattern "runs/sft_direct/merged/"
 python -m src.push_to_hub --folder kaggle/out/models/runs/sft_cpt/merged    --repo $U/qwen2.5-0.5b-urdu-cpt-sft --card cpt_sft
 python -m src.push_to_hub --folder kaggle/out/models/runs/sft_direct/merged --repo $U/qwen2.5-0.5b-urdu-sft-direct --card sft_direct
 # CPT LoRA adapter (75% Urdu) from the CPT kernel output

@@ -13,6 +13,7 @@ body { font-family: "Segoe UI", "Calibri", Arial, sans-serif; font-size: 9.3pt; 
        margin: 0; background: #fff; }
 h1 { font-size: 15.5pt; margin: 0 0 4px 0; line-height: 1.2; }
 .authors { color: #444; font-size: 9pt; margin-bottom: 8px; }
+h2, h3 { break-after: avoid; }
 h2 { font-size: 11.5pt; margin: 12px 0 4px 0; border-bottom: 1px solid #bbb; padding-bottom: 2px; }
 h3 { font-size: 10pt; margin: 9px 0 3px 0; }
 p { margin: 3px 0 6px 0; text-align: justify; }
@@ -44,11 +45,13 @@ PAGE = """<!doctype html><html><head><meta charset="utf-8"><title>{title}</title
 ABSTRACT = ("We turn Qwen2.5-0.5B into a bilingual Urdu–English assistant using free T4 GPUs. The work has two "
             "stages. First, we continue pre-training (CPT) the model with LoRA on 10 M tokens. Most of these tokens "
             "come from our cleaned and deduplicated Assignment-1 Urdu corpus, and the rest are English replay text. "
-            "Second, we fine-tune (SFT) the model on {sft[train]:,} bilingual ChatML conversations. We ran CPT with "
-            "four Urdu shares (50, 75, 90 and 100%). Urdu perplexity drops every time we add more Urdu (12.43 to "
-            "5.45). English perplexity barely moves until we remove the English replay, and then it gets clearly "
-            "worse (RQ1). Starting SFT from the CPT model instead of the base model gives a lower SFT validation "
-            "loss and better Urdu outputs (RQ2). We evaluate with held-out perplexity, zero-shot benchmarks, "
+            "For the final model we continue this stage to 40 M tokens. Second, we fine-tune (SFT) the model on "
+            "{sft[train]:,} bilingual ChatML conversations. We ran CPT with four Urdu shares (50, 75, 90 and 100%). "
+            "Urdu perplexity drops every time we add more Urdu (12.43 to 5.45). English perplexity barely moves "
+            "until we remove the English replay, and then it gets clearly worse (RQ1). Starting SFT from the CPT "
+            "model instead of the base model gives a lower SFT validation loss, much lower Urdu perplexity and "
+            "better Urdu QA, but translation and summary quality end up about the same (RQ2). Both of our chat "
+            "models score clearly above the base and Instruct models. We evaluate with held-out perplexity, zero-shot benchmarks, "
             "automatic metrics and an LLM judge on 72 bilingual prompts. We also describe the errors the models "
             "still make. One of them we found and fixed ourselves: the base model's "
             "<code>&lt;|im_end|&gt;</code> embedding was never trained.")
@@ -74,17 +77,21 @@ memorised. From the {cpt[urdu_train_cleaning][kept]:,} clean documents we tokeni
 English replay text comes from FineWeb-Edu (sample-10BT). Each CPT run sees <b>10 M tokens</b> in 1024-token
 blocks, and a share <i>s</i> of them is Urdu. All runs take their tokens from the start of the same files, so the
 only thing that changes between runs is the mix. Our main model uses <i>s</i> = 75%, which means 25% English
-replay. This is inside the 20–30% range the project brief asks for. Qwen's tokenizer needs
+replay. This is inside the 20–30% range the project brief asks for. For the final model we
+continued this 75% run on another 30 M tokens that no run had seen before (40 M in total). Qwen's tokenizer needs
 {cpt[urdu_train_sample][tokens_per_word]:.2f} tokens per Urdu word and {cpt[english_replay][tokens_per_word]:.2f}
 per English word. We still keep the vocabulary as it is, because training new embeddings would need much more
 data than we have.</p>"""
 
 SFT_DATA = """<h3>2.2 Instruction-tuning data</h3>
 <p>We built {sft[train]:,} ChatML conversations from eight open datasets (Table 2). These are urdu-instruct (QA,
-writing, reasoning, ethics, classification, sentiment and translation), the Urdu and English versions of
+writing, reasoning, classification, sentiment and translation), the Urdu and English versions of
 Alpaca-cleaned, en↔ur translation pairs made from the matching Alpaca rows, Aya (Urdu written by people),
 Dolly-15k, and XL-Sum summaries (<i>train</i> split only). Every conversation has the same system prompt, which
-tells the model to reply in the user's language. We drop answers written in the wrong script, cut-off Alpaca
+tells the model to reply in the user's language. We left out urdu-instruct's "ethics" category and removed
+every answer that refuses or lectures ({sft[filter_counts][drop_refusal]} rows). In a first test, these rows taught
+the model to refuse normal questions (for example, it called exam preparation "unethical"). We drop answers written
+in the wrong script, cut-off Alpaca
 answers, very long rows and repeated prompts. We also remove anything that overlaps with our evaluation prompts
 ({sft[filter_counts][drop_overlaps_eval_prompts]} rows). We looked at OPUS-100 en–ur but did not use it, because
 most of it is religious text.</p>"""
@@ -98,11 +105,12 @@ new tokens.</p>"""
 
 METHOD = """<h2>3&nbsp; Method</h2>
 <p><b>CPT.</b> We add LoRA to all attention and MLP layers of the base model and train with the normal
-next-token loss on every token. T4 GPUs do not support bf16, so we use fp16 mixed precision with fp32 master
+next-token loss on every token. The final CPT model starts from the merged 75% model and
+trains a new LoRA adapter on the 30 M extra tokens (916 steps, 4.2 h), which is then merged again. T4 GPUs do not support bf16, so we use fp16 mixed precision with fp32 master
 weights. We log the held-out Urdu and English loss every 50 steps. The step-0 value is the base model.
 <b>SFT.</b> We use TRL's <code>SFTTrainer</code> with prompt–completion data, so only the assistant's tokens count
 toward the loss. We checked this by decoding the tokens that are trained on. The two SFT runs use the same data,
-order, seed and settings. The only difference is the starting model (merged CPT-75% or base), so any gap between
+order, seed and settings. The only difference is the starting model (the final CPT model or base), so any gap between
 them answers RQ2. <b>Untrained end-of-turn token.</b> Our first SFT models never stopped writing: 97–100% of their
 answers ran until the token limit. We found the cause in the base model. Its <code>&lt;|im_end|&gt;</code> and
 <code>&lt;|im_start|&gt;</code> embeddings were never trained and are the same as the embeddings of unused tokens
@@ -126,67 +134,69 @@ HellaSwag stays about the same for 50–90% (0.508–0.514, base 0.522) and fall
 up after CPT (0.59 to 0.61–0.65), probably because FineWeb-Edu is educational text. UrduMMLU stays at chance
 (about 0.25) for every model. At 0.5 B parameters, 10 M tokens of CPT improve the model's Urdu, but not its Urdu
 knowledge. We picked 75% as the main model. Compared with 100%, it keeps 95% of the Urdu gain and costs only
-1.4% in English perplexity.</p>"""
+1.4% in English perplexity. (v) More data helps more than more Urdu. Continuing the 75% run on 30 M unseen tokens
+(last row of Table 4) brings Urdu perplexity down to 4.52, well below the 100% run, while English stays at 14.65
+(+3.6% over the base model). UrduMMLU is still at chance (0.255).</p>"""
 
 RQ2_INTRO = """<h2>5&nbsp; RQ2: CPT → SFT vs. direct SFT, and comparison with the baselines</h2>
 <p>Figure 3 gives the first answer from the training side. With the same data and number of steps, the model that
 started from CPT begins SFT with a lower validation loss and also ends lower
-({cfg_sft[final_eval][eval_loss]:.3f} vs. {cfg_sftd[final_eval][eval_loss]:.3f} on the 484-row bilingual validation
+({cfg_sft[final_eval][eval_loss]:.3f} vs. {cfg_sftd[final_eval][eval_loss]:.3f} on the {sft[val]}-row bilingual validation
 set). Tables 5–8 look at the generated answers.</p>"""
 
 RQ2_DISCUSSION = """<p><b>Both SFT models vs. the baselines.</b> Fine-tuning on our bilingual data fixes the
 biggest problem of the official Instruct model. Qwen2.5-0.5B-Instruct replies in Urdu to only
 {auto[instruct][ur]:.0%} of the prompts that need an Urdu answer. Given an Urdu article to summarise, it usually
 writes made-up English text instead. Both of our models always reply in the right language. They also stop on
-their own (2.8% hit the limit, compared with 65% for the base model) and rarely repeat themselves. The judge
-scores both SFT models higher than both baselines (2.88 and 2.90, against 2.45 for base and 2.55 for Instruct).
-Most of the gain is on Urdu prompts (2.56 and 2.59 against 1.32 and 1.75) and on ur→en translation (3.25 and
-3.42 against 1.61 and 1.94). Fluency improves the most (4.0 against 3.3). Instruct is still better at English
-summaries (4.47 against about 3). Our SFT data teach XL-Sum's one-sentence summary style, and the judge takes
-points off for missing details. On English QA our models are as good as Instruct (4.42–4.58).</p>
-<p><b>RQ2: CPT → SFT vs. direct SFT.</b> Starting from CPT wins on every perplexity and reference-based measure.
-SFT validation loss is lower (1.221 vs. 1.254). The final chat model's held-out Urdu perplexity is much lower
-(6.43 vs. 8.54, or 0.997 vs. 1.149 bits per byte). Direct SFT recovers only part of the Urdu skill that CPT gives.
-Corpus chrF++ is higher in all four settings with references: en→ur 24.1 vs. 18.4, ur→en 58.4 vs. 51.4, Urdu
-summaries 21.2 vs. 20.7 and English summaries 21.3 vs. 18.8. A paired bootstrap over the 48 translation and
-summary prompts gives an average sentence-chrF++ gain of +3.9 (95% CI [0.2, 8.5]). The LLM judge, however, cannot
-tell the two models apart. They score 2.90 and 2.88 overall (95% CI of the difference [−0.16, 0.20]). CPT is ahead
-on Urdu QA and ur→en, and behind on en→ur and Urdu summaries. In the head-to-head comparison (Table 8a), CPT → SFT
-wins 15 prompts and direct SFT wins 11 (10 vs. 5 on Urdu prompts). The other 46 of the 72 are ties or change when
-the answer order is swapped, and the sign test is not significant (p = 0.56). So our answer to RQ2 is: <b>yes,
-CPT → SFT is better. The gain is clear for Urdu perplexity and translation, but at 0.5 B parameters and 10 M CPT
-tokens it is small, too small for a 72-prompt LLM judge to detect.</b> After SFT, the CPT model's English
-perplexity is about the same as direct SFT's (15.65 vs. 15.60), so CPT did not hurt English in the end.</p>"""
+their own (0–1.4% hit the limit, compared with 65% for the base model) and rarely repeat themselves. The judge
+scores both SFT models well above both baselines (3.24 and 3.19, against 2.45 for base and 2.55 for Instruct).
+Most of the gain is on Urdu prompts (2.98 and 2.95 against 1.32 and 1.75) and on ur→en translation (4.03 and
+3.75 against 1.61 and 1.94). Fluency improves the most (4.4 against 3.3). On English QA our models are as good as
+Instruct or slightly better (4.67–4.72 against 4.58). Instruct is still better at English summaries (4.47 against
+about 2.8). Our SFT data teach XL-Sum's one-sentence summary style, and the judge takes points off for missing
+details.</p>
+<p><b>RQ2: CPT → SFT vs. direct SFT.</b> CPT clearly helps the model's Urdu. SFT validation loss is lower
+(1.019 vs. 1.092). The final chat model's held-out Urdu perplexity is much lower (5.19 vs. 8.28, or 0.882 vs. 1.132
+bits per byte), so direct SFT recovers only part of the Urdu skill that CPT gives. On Urdu QA the judge prefers the
+CPT model (2.83 vs. 2.58), and in the head-to-head comparison it wins 7 QA prompts against 2. For translation and
+summaries, however, the two models are level. Corpus chrF++ is 30.4 vs. 32.3 for en→ur, 66.1 vs. 65.3 for ur→en,
+22.6 vs. 22.1 for Urdu summaries and 20.3 vs. 21.7 for English summaries. A paired bootstrap over these 48 prompts
+gives an average sentence-chrF++ difference of −0.6 (95% CI [−4.3, 3.5]). The judge also scores them the same
+overall (3.19 vs. 3.24, 95% CI of the difference [−0.21, 0.12]). Head to head, CPT → SFT wins 11 prompts and
+direct SFT 10, with 51 ties or verdicts that change with answer order (sign test p = 1.0). So our answer to RQ2 is:
+<b>CPT → SFT is better at Urdu itself (perplexity, validation loss, Urdu QA), but at 0.5 B parameters this does
+not turn into better translations or summaries.</b> For those tasks, the quality of the SFT data mattered more
+than CPT. After SFT, the CPT model's English perplexity is a little higher than direct SFT's (16.15 vs. 15.84).</p>"""
 
 QUAL_INTRO = """<h2>6&nbsp; Qualitative results and failure analysis</h2>
 <p>Some typical outputs (greedy decoding, shortened to save space, Urdu shown exactly as generated):</p>"""
 
 EXAMPLE_MODELS = ["instruct", "sft_direct", "cpt_sft"]
 EXAMPLES = [
-    ("qa_ur_00", "Only the CPT model gets the fact right (Allama Iqbal). Direct SFT makes up “Ahmed Ali Jinnah”. "
-                 "Instruct writes broken Urdu."),
-    ("tr_en2ur_00", "CPT → SFT matches the reference translation word for word. Direct SFT changes the meaning "
-                    "(“temperature at the bar”). Instruct outputs unrelated words."),
-    ("tr_ur2en_01", "CPT → SFT keeps “cricket”. Direct SFT turns it into “games”. Instruct makes up a sentence."),
-    ("sum_ur_05", "Failure case. Every model makes things up. CPT → SFT adds “Quaid-e-Azam Muhammad Ali Jinnah” "
-                  "to a story about Bush and Iraq and repeats a clause. Instruct translates the article instead "
-                  "of summarising it."),
+    ("tr_en2ur_11", "CPT → SFT keeps the “if … then” meaning. Direct SFT turns it into advice (“you should work "
+                    "hard, you will find peace”). Instruct outputs unrelated words."),
+    ("tr_ur2en_08", "CPT → SFT matches the reference exactly. Direct SFT adds “she”. Instruct adds a heading and "
+                    "changes the meaning (“prescribed Mary to take medicine”)."),
+    ("qa_ur_00", "Failure case. Both of our models give a wrong name (“Ahmad Khan”, “Ahmad Faraz”), although the "
+                 "answer is a well-formed Urdu sentence. Instruct writes broken Urdu."),
+    ("sum_ur_05", "Failure case. CPT → SFT adds “Quaid-e-Azam Muhammad Ali Jinnah's parents” to a story about Bush "
+                  "and Iraq. Instruct translates the article into English instead of summarising it."),
 ]
 
 FAILURES = """<p><b>Failure analysis.</b> We read all 288 generated answers. These are the problems that keep coming
-up. (1) <b>Wrong facts in Urdu QA</b>, even when the answer reads well. For example, the model says the Indus
-“starts in Paris, France”, that Jinnah was “born in 1947”, that the Earth goes round the Sun “in about 120 days”,
-and that Pakistan's highest mountain is “the Pacific Ocean”. The judge gives our models only 2.3–2.4 on Urdu QA,
-but 4.4–4.6 on English QA with the same weights. The model knows these facts in English but often cannot reach
-them in Urdu. UrduMMLU at chance level points the same way. (2) <b>Wrong names in summaries and
-translations.</b> “America” or “President Bush” replaces the real people in a BBC Urdu story, probably because
-these names are very common in the news data. Translations also get names wrong (“Amy is making a cake” for
-“Mother has made biryani”). (3) <b>Short phrases that repeat</b> in a few long Urdu summaries (2.1% repeated
-3-grams, down from 49% before the <code>&lt;|im_end|&gt;</code> fix). (4) <b>en→ur translation</b> is the hardest
-task for every model (judge score about 2/5). The output is correct Urdu on the right topic, but the meaning is
-lost. 0.5 B parameters and about 2.9 k translation pairs are not enough. (5) <b>No language mixing</b> in our
-models' answers (100% language match). The Instruct model, on the other hand, mixes in Persian
-(<span class="ur">می‌تواند</span>) and English. (6) <b>Engineering bug (fixed):</b> the untrained
+up. (1) <b>Wrong facts in Urdu QA</b>, even when the answer reads well. For example, the model names “Ahmad Khan” as
+Pakistan's national poet, invents a mountain called “Mansiar” as the highest peak, says the Earth goes round the
+Sun “in about 24 hours”, and explains rain as “red water”. The judge gives our models 2.6–2.8 on Urdu QA, but
+4.7 on English QA with the same weights. The model knows these facts in English but often cannot reach them in
+Urdu, and UrduMMLU at chance level points the same way. (2) <b>Wrong names in summaries and translations.</b> A
+summary of an attack in Afghanistan names “Afghan President Asif Ali Zardari”, and “Mother has made biryani”
+becomes “Amy is making an omelet”. Common names from the news data replace the real ones. (3) <b>en→ur
+translation</b> is still the hardest task (judge about 2.8). The output is correct Urdu on the right topic, but
+details change (“two years” becomes “ten years”, Lahore becomes London). (4) <b>Little language mixing.</b> Every
+answer is in the expected script, but 3 of the 36 Urdu answers from CPT → SFT contain a Latin fragment inside an
+Urdu word (for example <span class="ur">مستقبل</span> written as “فuture”). The Instruct model does this in 17 of
+36 and also mixes in Persian. (5) <b>Repetition is rare</b> (0.7% repeated 3-grams for CPT → SFT, down from 49%
+before the <code>&lt;|im_end|&gt;</code> fix). (6) <b>Engineering bug (fixed):</b> the untrained
 <code>&lt;|im_end|&gt;</code> embedding from Section 3. Before the fix, 97–100% of SFT answers ran to the token
 limit, and both SFT models scored below the baselines on the judge ({v1_judge[cpt_sft][overall]:.2f} and
 {v1_judge[sft_direct][overall]:.2f}). Anyone who LoRA-tunes a <i>base</i> model with a chat template should
@@ -200,8 +210,8 @@ ones (Table 8b). Its fine-grained Urdu fluency scores are noisy, though. In head
 its verdict when the answer order is swapped (we count these as ties). For this reason we report automatic metrics
 next to the judge scores.</li>
 <li><b>Scale.</b> We ran one seed per setting and used 72 test prompts, so confidence intervals are wide. A
-difference of a few tenths of a judge point is not significant. Because of the GPU budget, CPT used only 10 M
-tokens, which is 3% of the clean Urdu corpus.</li>
+difference of a few tenths of a judge point is not significant. Because of the GPU budget, the RQ1 runs used 10 M
+tokens each and the final model 40 M, so the model saw only about a tenth of the clean Urdu corpus.</li>
 <li><b>Model size.</b> At 0.5 B parameters, the model often gets Urdu facts wrong and makes things up. UrduMMLU is
 at chance for all models.</li>
 <li><b>Data.</b> Some of the SFT data is machine-translated (Urdu Alpaca), so it can sound unnatural. XL-Sum is
@@ -209,21 +219,22 @@ licensed CC BY-NC-SA, so the released SFT models are for research use only.</li>
 </ul>"""
 
 CONCLUSION = """<h2>8&nbsp; Conclusion</h2>
-<p>About 5 GPU-hours of LoRA training on free T4s are enough to turn a 0.5 B model into a working bilingual
-assistant. It answers in the user's language, stops when it should, and has half the Urdu perplexity of both the
-base model and the official Instruct model. RQ1: more Urdu keeps improving Urdu, but each step helps less, and
-English hardly suffers as long as some English replay stays in the mix. Forgetting only happens when the replay is
-removed completely. RQ2: running CPT before SFT gives a better model every time (lower Urdu perplexity, higher
-chrF++), but the gain is small compared with the judge's noise at this size. The biggest weakness left is getting
-facts right in Urdu. Next steps would be more CPT tokens (we used 3% of the clean corpus), a larger base model
-(1.5 B), and better translation data.</p>"""
+<p>About 8 GPU-hours of LoRA training on free T4s are enough to turn a 0.5 B model into a working bilingual
+assistant. It answers in the user's language, stops when it should, scores 3.2 out of 5 with the judge (Instruct:
+2.55), and has less than half the Urdu perplexity of the base and Instruct models. RQ1: more Urdu keeps improving
+Urdu, but each step helps less, and English hardly suffers as long as some English replay stays in the mix.
+Forgetting only happens when the replay is removed completely, and more unseen data helps more than a higher Urdu
+share. RQ2: running CPT before SFT makes the model better at Urdu itself (perplexity, Urdu QA), but translations
+and summaries come out about the same as with direct SFT. The biggest weakness left is getting facts right in
+Urdu. Next steps would be CPT on the whole clean corpus, a larger base model (1.5 B), and better translation
+data.</p>"""
 
 APPENDIX = """<h2>Reproducibility</h2>
 <p>Code: <code>src/</code> (data preparation, <code>train_cpt.py</code>, <code>train_sft.py</code>,
 <code>merge_lora.py</code>, <code>eval_ppl.py</code>, <code>eval_benchmarks.py</code>, <code>generate.py</code>,
-<code>judge.py</code>, <code>analyze.py</code>). Every script uses a fixed seed. The GPU stages run as three linked
-Kaggle notebooks made by <code>kaggle/build_kernels.py</code> (CPT about 2.7 h, SFT about 2.3 h, evaluation about
-0.5 h on 2×T4). Matching Colab notebooks are in <code>notebooks/</code>. Run settings and loss logs are in
+<code>judge.py</code>, <code>analyze.py</code>). Every script uses a fixed seed. The GPU stages run as five linked
+Kaggle notebooks made by <code>kaggle/build_kernels.py</code> (RQ1 CPT runs about 2.7 h, continued CPT 4.2 h, SFT about
+2.6 h, evaluation about 1 h, each on 2×T4). Matching Colab notebooks are in <code>notebooks/</code>. Run settings and loss logs are in
 <code>runs/</code>, and all metrics and judge outputs are in <code>results/</code>. <code>report/build_report.py</code>
 builds this report from those files. Demo: <code>app/app.py</code> (Gradio chat with streaming).</p>
 <p>Links. Code: <code>github.com/M-Saad-Hussain-Khattak/urdu-english-qwen-llm</code> · Models:

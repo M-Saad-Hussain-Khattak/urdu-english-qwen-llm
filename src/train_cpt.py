@@ -41,16 +41,22 @@ class BlockDataset(Dataset):
         return {"input_ids": ids, "labels": ids.clone(), "attention_mask": torch.ones_like(ids)}
 
 
-def mixed_blocks(data_dir, urdu_frac, total_tokens, seq_len, seed):
+def mixed_blocks(data_dir, urdu_frac, total_tokens, seq_len, seed, offset_tokens=0):
+    """offset_tokens > 0 skips the blocks an earlier run with the same urdu_frac already used
+    (continued pre-training on unseen data)."""
     ur = np.memmap(os.path.join(data_dir, "ur_train.bin"), dtype=np.uint32, mode="r")
     en = np.memmap(os.path.join(data_dir, "en_train.bin"), dtype=np.uint32, mode="r")
+    n_prev = offset_tokens // seq_len
+    o_ur = int(round(urdu_frac * n_prev))
+    o_en = n_prev - o_ur
     n_total = total_tokens // seq_len
     n_ur = int(round(urdu_frac * n_total))
     n_en = n_total - n_ur
-    if n_ur * seq_len > len(ur) or n_en * seq_len > len(en):
+    if (o_ur + n_ur) * seq_len > len(ur) or (o_en + n_en) * seq_len > len(en):
         raise ValueError(f"not enough tokens: need ur={n_ur * seq_len:,} (have {len(ur):,}), "
                          f"en={n_en * seq_len:,} (have {len(en):,}). Re-run prepare_cpt_data with more tokens.")
-    blocks = [(ur, i * seq_len, seq_len) for i in range(n_ur)] + [(en, i * seq_len, seq_len) for i in range(n_en)]
+    blocks = ([(ur, (o_ur + i) * seq_len, seq_len) for i in range(n_ur)] +
+              [(en, (o_en + i) * seq_len, seq_len) for i in range(n_en)])
     order = np.random.RandomState(seed).permutation(len(blocks))
     return [blocks[i] for i in order], n_ur, n_en
 
@@ -78,6 +84,8 @@ def main():
     ap.add_argument("--out_dir", required=True)
     ap.add_argument("--urdu_frac", type=float, default=0.75)
     ap.add_argument("--total_tokens", type=int, default=10_000_000)
+    ap.add_argument("--offset_tokens", type=int, default=0,
+                    help="skip the data a previous run (same urdu_frac) already used, e.g. 10_000_000")
     ap.add_argument("--seq_len", type=int, default=1024)
     ap.add_argument("--micro_bs", type=int, default=2)    # 4 x 1024 OOMs on a 16 GB T4 (151k-vocab logits)
     ap.add_argument("--grad_accum", type=int, default=16)  # effective batch 32 x 1024 tokens
@@ -106,7 +114,8 @@ def main():
     fp16 = cuda and not bf16
 
     tok = AutoTokenizer.from_pretrained(args.base_model)
-    train_ds_blocks, n_ur, n_en = mixed_blocks(args.data_dir, args.urdu_frac, args.total_tokens, args.seq_len, args.seed)
+    train_ds_blocks, n_ur, n_en = mixed_blocks(args.data_dir, args.urdu_frac, args.total_tokens, args.seq_len,
+                                              args.seed, args.offset_tokens)
     train_ds = BlockDataset(train_ds_blocks)
     eval_ds = {"ur": eval_blocks(tok, os.path.join(args.data_dir, "ur_val.jsonl"), args.seq_len, args.eval_blocks),
                "en": eval_blocks(tok, os.path.join(args.data_dir, "en_val.jsonl"), args.seq_len, args.eval_blocks)}

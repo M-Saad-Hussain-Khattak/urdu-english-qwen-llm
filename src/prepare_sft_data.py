@@ -233,6 +233,21 @@ def xlsum(lang, lang_name, n, stats, max_words=350):
     return out
 
 
+REFUSAL_MARKERS = ("غیر اخلاقی", "معذرت", "میں اس میں مدد نہیں", "میں مدد نہیں کر سکتا", "بطور AI", "ایک AI",
+                   "As an AI", "I'm sorry", "I am sorry", "I cannot", "I can't help")
+
+
+def is_refusal(r, stats):
+    """Drop refusals / moralising answers (not translations or summaries, which only copy content)."""
+    if r["task"] in ("translation", "summarization"):
+        return False
+    a = r["completion"][0]["content"]
+    if any(m in a for m in REFUSAL_MARKERS):
+        stats["drop_refusal"] += 1
+        return True
+    return False
+
+
 # ----------------------------------------------------------------------------- decontamination
 def _norm(s):
     return re.sub(r"\W+", " ", s.lower()).strip()
@@ -275,15 +290,18 @@ def main():
     args = ap.parse_args()
     stats = Counter()
 
-    ui, ui_trans = urdu_instruct({"qa": 2500, "generation": 2000, "reasoning": 1500, "ethics": 600,
-                                  "classification": 500, "sentiment": 500, "translation": 1500}, stats)
-    al_ur, al_en, al_tr = alpaca_parallel(n_ur=4000, n_en=4000, n_trans_each=750, stats=stats)
+    # No "ethics" rows: they are mostly refusals and taught the model to refuse ordinary questions
+    # ("exam preparation is unethical"). More factual QA and translation instead.
+    ui, ui_trans = urdu_instruct({"qa": 6000, "generation": 3000, "reasoning": 2000,
+                                  "classification": 500, "sentiment": 400, "translation": 2500}, stats)
+    al_ur, al_en, al_tr = alpaca_parallel(n_ur=5000, n_en=3500, n_trans_each=1500, stats=stats)
     ay = aya_urdu(stats)
-    dl = dolly(3000, stats)
+    dl = dolly(2500, stats)
     xs_ur = xlsum("ur", "urdu", 1500, stats)
-    xs_en = xlsum("en", "english", 1000, stats)
+    xs_en = xlsum("en", "english", 800, stats)
 
     rows = ui + ui_trans + al_ur + al_en + al_tr + ay + dl + xs_ur + xs_en
+    rows = [r for r in rows if not is_refusal(r, stats)]
     # exact dedup on the user prompt
     seen, uniq = set(), []
     for r in rows:

@@ -19,16 +19,16 @@
   "sft_direct": {
     "spec": "runs/sft_direct/merged",
     "ur": {
-      "ppl": 8.54207789432838,
-      "nll_per_token": 2.1450042913578398,
-      "bits_per_byte": 1.1485284912090257,
+      "ppl": 8.280489682231005,
+      "nll_per_token": 2.113902107014509,
+      "bits_per_byte": 1.1318750304205916,
       "tokens": 298766,
       "docs": 500
     },
     "en": {
-      "ppl": 15.60140082388233,
-      "nll_per_token": 2.747360706626749,
-      "bits_per_byte": 0.8370882602684477,
+      "ppl": 15.839675011101424,
+      "nll_per_token": 2.7625178691998835,
+      "bits_per_byte": 0.8417064681427713,
       "tokens": 307840,
       "docs": 500
     }
@@ -36,16 +36,33 @@
   "cpt_sft": {
     "spec": "runs/sft_cpt/merged",
     "ur": {
-      "ppl": 6.431550561905584,
-      "nll_per_token": 1.8612156541096465,
-      "bits_per_byte": 0.9965757251124108,
+      "ppl": 5.19086200478401,
+      "nll_per_token": 1.6468997729402135,
+      "bits_per_byte": 0.8818216909907148,
       "tokens": 298766,
       "docs": 500
     },
     "en": {
-      "ppl": 15.651262410709542,
-      "nll_per_token": 2.750551578953955,
-      "bits_per_byte": 0.8380604812653764,
+      "ppl": 16.145741241506904,
+      "nll_per_token": 2.781656314677359,
+      "bits_per_byte": 0.8475377257531538,
+      "tokens": 307840,
+      "docs": 500
+    }
+  },
+  "cpt_main": {
+    "spec": "runs/cpt_main/merged",
+    "ur": {
+      "ppl": 4.520675418716082,
+      "nll_per_token": 1.5086614116002381,
+      "bits_per_byte": 0.8078028663120451,
+      "tokens": 298766,
+      "docs": 500
+    },
+    "en": {
+      "ppl": 14.64610332946361,
+      "nll_per_token": 2.684174315746014,
+      "bits_per_byte": 0.8178361155146052,
       "tokens": 307840,
       "docs": 500
     }

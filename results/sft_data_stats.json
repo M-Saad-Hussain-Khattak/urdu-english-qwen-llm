@@ -1,0 +1,72 @@
+{
+  "train": 30352,
+  "val": 619,
+  "by_response_language": {
+    "ur": 20965,
+    "en": 9387
+  },
+  "by_prompt_language": {
+    "ur": 20647,
+    "en": 9705
+  },
+  "by_task": {
+    "reasoning": 1967,
+    "translation": 5389,
+    "general": 8628,
+    "generation": 2920,
+    "qa": 5867,
+    "summarization": 2442,
+    "classification": 848,
+    "brainstorming": 287,
+    "general_qa": 350,
+    "information_extraction": 223,
+    "open_qa": 623,
+    "sentiment": 386,
+    "closed_qa": 298,
+    "creative_writing": 124
+  },
+  "by_source": {
+    "urdu-instruct": 14070,
+    "alpaca-parallel": 2949,
+    "alpaca-urdu": 4879,
+    "dolly": 2444,
+    "alpaca-cleaned": 3297,
+    "xlsum-ur": 1476,
+    "xlsum-en": 785,
+    "aya": 452
+  },
+  "by_source_task_lang": {
+    "alpaca-cleaned / instr / en": 3297,
+    "alpaca-parallel / translation / en": 1799,
+    "alpaca-parallel / translation / ur": 1150,
+    "alpaca-urdu / instr / ur": 4879,
+    "aya / instr / ur": 452,
+    "dolly / instr / en": 2263,
+    "dolly / summarization / en": 181,
+    "urdu-instruct / instr / ur": 11630,
+    "urdu-instruct / translation / en": 1380,
+    "urdu-instruct / translation / ur": 1060,
+    "xlsum-en / summarization / en": 785,
+    "xlsum-ur / summarization / ur": 1476
+  },
+  "filter_counts": {
+    "urdu_instruct:drop_response_language": 1071,
+    "urdu_instruct:drop_prompt_language": 135,
+    "urdu_instruct:drop_short": 471,
+    "alpaca_ur:drop_truncated_output": 294,
+    "alpaca_ur:drop_response_language": 16,
+    "alpaca_ur:drop_prompt_language": 2,
+    "alpaca_en:drop_response_language": 8,
+    "alpaca_trans:drop_length_ratio": 7,
+    "aya_ur:drop_non_urdu_script": 11,
+    "aya_ur:drop_prompt_language": 51,
+    "aya_ur:drop_response_language": 5,
+    "aya_ur:drop_too_long": 28,
+    "dolly:drop_too_long": 21,
+    "dolly:drop_response_language": 4,
+    "drop_refusal": 159,
+    "drop_duplicate_prompt": 113,
+    "drop_overlaps_eval_prompts": 16
+  },
+  "system_prompt": "You are a helpful bilingual assistant. Reply in the same language as the user: Urdu for Urdu messages, English for English messages."
+}

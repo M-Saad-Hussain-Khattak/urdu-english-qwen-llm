@@ -9,7 +9,7 @@ import os
 from .common import RESULTS, SYSTEM_PROMPT, read_json
 
 CARDS = {
-    "cpt_sft": ("Qwen2.5-0.5B adapted to Urdu with continual pre-training (LoRA, 75% Urdu / 25% English) "
+    "cpt_sft": ("Qwen2.5-0.5B adapted to Urdu with continual pre-training on 40M tokens (LoRA, 75% Urdu / 25% English) "
                 "and then instruction-tuned on a bilingual Urdu-English SFT set (LoRA). Final model of the project."),
     "sft_direct": ("Qwen2.5-0.5B instruction-tuned directly on the bilingual SFT set (no Urdu CPT). "
                    "Ablation baseline for RQ2."),

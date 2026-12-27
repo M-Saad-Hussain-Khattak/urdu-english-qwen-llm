@@ -163,15 +163,17 @@ def build():
 
     # ---------------------------------------------------------------- method
     hp = [["", "CPT (×4 Urdu shares)", "SFT (×2 starting points)"],
-          ["start", "Qwen2.5-0.5B", "CPT-75% merged / Qwen2.5-0.5B"],
+          ["start", "Qwen2.5-0.5B", "final CPT model (75%, 40 M) / Qwen2.5-0.5B"],
           ["adapter", f"LoRA r={cfg_cpt['lora_r']}, α={cfg_cpt['lora_alpha']}, all linear layers",
            f"LoRA r={cfg_sft['lora_r']}, α={cfg_sft['lora_alpha']}, all linear layers"],
           ["trainable params", f"{cfg_cpt['trainable_params'] / 1e6:.1f} M (6.7%)", "17.6 M (3.4%)"],
-          ["data", f"{cfg_cpt['total_tokens'] / 1e6:.0f} M tokens, 1 epoch, 1024-token blocks",
+          ["data", f"{cfg_cpt['total_tokens'] / 1e6:.0f} M tokens, 1 epoch, 1024-token blocks "
+                   "(final model: +30 M unseen tokens)",
            f"{cfg_sft['train_rows']:,} conversations × {cfg_sft['epochs']:.0f} epochs, ≤{cfg_sft['max_length']} tokens"],
           ["batch", f"{cfg_cpt['micro_bs']}×{cfg_cpt['grad_accum']} seqs = {cfg_cpt['tokens_per_step']:,} tokens, "
                     f"{cfg_cpt['optimizer_steps']} steps",
-           f"{cfg_sft['micro_bs']}×{cfg_sft['grad_accum']} = 32 conversations, ≈1,490 steps"],
+           f"{cfg_sft['micro_bs']}×{cfg_sft['grad_accum']} = 32 conversations, "
+           f"≈{round(cfg_sft['train_rows'] * cfg_sft['epochs'] / 32, -1):,.0f} steps"],
           ["optimiser", "AdamW, lr 2e-4, cosine, 3% warm-up", "AdamW, lr 2e-4, cosine, 3% warm-up"],
           ["loss", "next-token, all tokens", "assistant tokens only (ChatML, fixed system prompt)"],
           ["precision / HW", "fp16 AMP, fp32 master; 1 T4 per run", "fp16 AMP; 1 T4 per run"],
@@ -183,9 +185,11 @@ def build():
     # ---------------------------------------------------------------- RQ1
     rows = []
     for r in rq1:
-        if not (r["model"] == "base" or r["model"].startswith("cpt_ur")):
+        if not (r["model"] in ("base", "cpt_main") or r["model"].startswith("cpt_ur")):
             continue
-        rows.append([("base (no CPT)" if r["model"] == "base" else f"CPT {r['urdu_share']:.0%} Urdu"),
+        label = ("base (no CPT)" if r["model"] == "base" else
+                 "<b>CPT 75%, 40 M tokens (final)</b>" if r["model"] == "cpt_main" else f"CPT {r['urdu_share']:.0%} Urdu")
+        rows.append([label,
                      f(r["ur_ppl"]), f(r["ur_bpb"], 3), f(r["en_ppl"]), f(r["arc_easy"], 3), f(r["hellaswag"], 3),
                      f(r["urdummlu"], 3)])
     S.append(T.RQ1.format(**ctx))
