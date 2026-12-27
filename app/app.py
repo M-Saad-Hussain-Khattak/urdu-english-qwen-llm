@@ -57,12 +57,12 @@ demo = gr.ChatInterface(
     title="اردو–English Bilingual Assistant (Qwen2.5-0.5B, CPT + SFT)",
     description=f"Model: `{MODEL_ID}`. Ask in Urdu or English; the assistant answers in the same language.",
     additional_inputs=[gr.Slider(0.0, 1.2, value=0.0, step=0.1, label="temperature (0 = greedy)"),
-                       gr.Slider(32, 768, value=384, step=32, label="max new tokens")],
-    examples=[["پاکستان کا سب سے بلند پہاڑ کون سا ہے؟", 0.0, 384],
-              ["Explain photosynthesis in simple words.", 0.0, 384],
+                       gr.Slider(32, 1024, value=768, step=32, label="max new tokens")],
+    examples=[["پاکستان کا سب سے بلند پہاڑ کون سا ہے؟", 0.0, 768],
+              ["Explain photosynthesis in simple words.", 0.0, 768],
               ["اس جملے کا انگریزی میں ترجمہ کریں: علم حاصل کرنا ہر انسان کا حق ہے۔", 0.0, 128],
               ["Translate into Urdu: Cleanliness is half of faith.", 0.0, 128],
-              ["صحت مند زندگی کے لیے پانچ مشورے دیں۔", 0.7, 384]],
+              ["صحت مند زندگی کے لیے پانچ مشورے دیں۔", 0.7, 768]],
 )
 
 if __name__ == "__main__":
