@@ -170,7 +170,12 @@ with gr.Blocks(title="Urdu-English Bilingual Assistant") as demo:
                          ["Translate into Urdu: Reading books every day improves your vocabulary."],
                          ["امتحان کی تیاری کیسے کی جائے؟ چند مشورے دیں۔"],
                          ["کمپیوٹر کیا ہے؟ آسان الفاظ میں سمجھائیں۔"],
-                         ["What are the benefits of drinking water? Answer in Urdu."]], inputs=[prompt])
+                         ["What are the benefits of drinking water? Answer in Urdu."],
+                         ["سورج کہاں سے نکلتا ہے؟"],
+                         ["پانی کیوں ضروری ہے؟"],
+                         ["ایک ہفتے میں کتنے دن ہوتے ہیں؟"],
+                         ["اچھی صحت کے لیے ایک مشورہ دیں۔"],
+                         ["دوست کسے کہتے ہیں؟"]], inputs=[prompt])
             c_inputs = [prompt, selected, c_temp, c_max]
             run.click(compare, c_inputs, boxes)
             prompt.submit(compare, c_inputs, boxes)
